@@ -1,0 +1,219 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage{natbib}
+
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\R}{\mathbb{R}}
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}{Proposition}
+
+\title{When Is the Cram\'er--Rao Bound Tight?\\
+\large Exponential Families, Kurtosis, and Multimodality}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+
+\section{Setup}
+
+Let $X_1, \ldots, X_n \overset{\text{iid}}{\sim} f(x|\theta)$ for a scalar
+parameter $\theta \in \Theta \subseteq \R$.  The \emph{score} is
+\[
+  s(x|\theta) = \frac{\partial}{\partial\theta} \log f(x|\theta),
+\]
+and the \emph{Fisher information} per observation is
+\[
+  I(\theta) = \E\bigl[s(X|\theta)^2\bigr]
+  = -\E\!\left[\frac{\partial^2}{\partial\theta^2} \log f(X|\theta)\right].
+\]
+For $n$ iid observations, the total Fisher information is $I_n(\theta) = n
+\cdot I(\theta)$, and the Cram\'er--Rao lower bound (CRLB) states
+\[
+  \Var(\hat\theta) \;\geq\; \frac{1}{n\, I(\theta)}
+\]
+for any unbiased estimator $\hat\theta$.
+
+The question: when does equality hold?
+
+\section{Finite-sample tightness: the exponential family}
+
+\begin{theorem}[Attainment condition]
+The CRLB is achieved by some unbiased estimator for all $\theta$ if and
+only if the score can be written as
+\[
+  s(x|\theta) = a(\theta)\bigl[T(x) - g(\theta)\bigr]
+\]
+for functions $a(\theta)$, $T(x)$, and $g(\theta) = \E[T(X)]$.
+This is equivalent to $f$ belonging to the \emph{exponential family}:
+\[
+  f(x|\theta) = h(x)\exp\bigl[\eta(\theta)\,T(x) - A(\theta)\bigr].
+\]
+\end{theorem}
+
+The efficient estimator is then
+$\hat\theta = g^{-1}(\bar T)$ where $\bar T = \frac{1}{n}\sum_i T(X_i)$.
+
+\paragraph{Example: Gaussian.}
+For $X \sim N(\mu, \sigma^2)$ with $\sigma^2$ known,
+the score is $s = (x - \mu)/\sigma^2$, which is affine in $T(x) = x$.
+Fisher information: $I(\mu) = 1/\sigma^2$.
+The MLE $\hat\mu = \bar X$ has $\Var(\bar X) = \sigma^2/n = 1/(nI)$ exactly.
+
+\section{Asymptotic tightness: the Gaussian limit}
+
+For any regular model (not just exponential family), the MLE is
+\emph{asymptotically efficient}:
+\[
+  \sqrt{n}\,(\hat\theta_{\text{MLE}} - \theta_0)
+  \;\xrightarrow{d}\;
+  N\!\left(0,\; I(\theta_0)^{-1}\right).
+\]
+The reason: as $n \to \infty$, the normalized log-likelihood converges to a
+quadratic (Gaussian shape).  The CRLB parabola becomes an exact description
+of the likelihood landscape.
+
+This means every regular model eventually achieves the CRLB.  The
+interesting question is \emph{how fast}: at what $n$ does the bound become
+approximately tight?
+
+\section{What controls the rate?}
+
+\subsection{Tail weight (kurtosis)}
+
+For location families $f(x - \mu)$, heavier tails slow convergence to the
+asymptotic regime.  Intuitively, the log-likelihood has non-quadratic
+``shoulders'' due to outlier-prone observations, and the quadratic
+approximation (on which the CRLB is based) remains inaccurate at moderate
+$n$.
+
+We measure this through excess kurtosis $\kappa = \E[X^4]/(\E[X^2])^2 - 3$.
+For the Student $t_\nu$ family:
+\[
+  \kappa = \frac{6}{\nu - 4}, \qquad \nu > 4.
+\]
+As $\nu$ decreases toward 4, kurtosis diverges and the CRLB becomes
+increasingly loose at moderate $n$.
+
+Our Monte Carlo simulations (Figure~\ref{fig:ratio}) confirm this:
+at $n = 5$, the ratio $\Var(\hat\mu_{\text{MLE}})/\text{CRLB}$ is
+approximately 1.03 for the Gaussian, 1.14 for $t_5$ (excess kurtosis 6),
+and 1.24 for $t_3$ (excess kurtosis undefined).
+
+\subsection{Non-exponential-family structure}
+
+Kurtosis does not tell the full story.  Consider the symmetric Gaussian
+mixture
+\[
+  f(x|\mu) = \tfrac{1}{2}\,\phi(x - \mu + \delta)
+  + \tfrac{1}{2}\,\phi(x - \mu - \delta)
+\]
+with $\delta = 2$ and $\sigma = 1$.  This distribution has \emph{negative}
+excess kurtosis ($\kappa \approx -1.28$; it is platykurtic) yet shows the
+\textbf{largest} CRLB looseness: ratio $\approx 2.62$ at $n = 5$.
+
+The mixture is not in the exponential family for the location parameter,
+because the score function
+\[
+  s(x|\mu) = \frac{\frac{1}{2}(x - \mu + \delta)\,\phi(x - \mu + \delta)
+  + \frac{1}{2}(x - \mu - \delta)\,\phi(x - \mu - \delta)}
+  {\frac{1}{2}\,\phi(x - \mu + \delta) + \frac{1}{2}\,\phi(x - \mu - \delta)}
+\]
+is a nonlinear function of $x$; it cannot be written as $a(\mu)[T(x) -
+g(\mu)]$ for any sufficient statistic $T$.  This nonlinearity means
+the MLE cannot extract all the information available in the CRLB at small
+$n$, even though the distribution has light tails.
+
+\subsection{Multimodal likelihoods}
+
+A related but more severe issue arises when the \emph{likelihood itself}
+(not just the data distribution) is multimodal as a function of the
+parameter.  The CRLB is a \emph{local} bound: it depends only on the
+curvature of the log-likelihood at the true $\theta_0$.  If the likelihood
+has multiple modes, the Fisher information at the true mode captures nothing
+about the probability of the MLE converging to a wrong mode.
+
+For the symmetric location-shift mixture considered here, the likelihood
+for $\mu$ is unimodal (by symmetry), so this extreme failure mode does not
+apply.  The looseness comes purely from the non-affine score.  In models
+with genuinely multimodal likelihoods (e.g., phase estimation, mixture
+models with unknown component parameters), the CRLB can be arbitrarily
+loose even at large $n$.
+
+\section{Role of $n$}
+
+Fisher information is additive for independent observations:
+$I_n(\theta) = n \cdot I_1(\theta)$.  This follows because the joint score
+is a sum of iid terms, and variance of a sum equals the sum of variances.
+
+The CRLB thus reads $\Var(\hat\theta) \geq 1/(n \cdot I_1)$.  The sample
+size $n$ controls the \emph{rate} of variance reduction, but the
+distribution determines whether the bound is achievable:
+\begin{itemize}
+  \item \textbf{Exponential family:} $\Var(\hat\theta_{\text{MLE}}) =
+    1/(nI_1)$ exactly, for all $n$.
+  \item \textbf{Non-exponential family:} There exists a gap factor
+    $c(n) > 1$ such that $\Var(\hat\theta_{\text{MLE}}) = c(n)/(nI_1)$,
+    with $c(n) \to 1$ as $n \to \infty$.
+\end{itemize}
+The simulations measure $c(n)$ directly.
+
+\section{Summary}
+
+\begin{center}
+\begin{tabular}{lll}
+\toprule
+\textbf{Condition} & \textbf{CRLB tight?} & \textbf{Mechanism} \\
+\midrule
+Exponential family & Yes (all $n$) & Score affine in sufficient stat \\
+Light tails, non-exp family & Approx.\ at moderate $n$ & Near-quadratic likelihood \\
+Heavy tails ($t_\nu$) & Slow convergence & Non-quadratic shoulders \\
+Multimodal likelihood & Can be very loose & CRLB is local; misses modes \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\medskip
+
+Gaussianity of the likelihood shape (not just the data) is what makes the
+CRLB tight.  Kurtosis measures departure from this within location-scale
+families.  Non-exponential-family structure (e.g., mixtures) introduces
+looseness through a different mechanism that kurtosis does not capture.
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=0.85\textwidth]{../fig/variance_ratio.png}
+\caption{Ratio of empirical MLE variance to CRLB vs.\ sample size.
+The Gaussian (exponential family) achieves ratio $\approx 1$ at all $n$.
+Heavier-tailed distributions converge more slowly.
+The Gaussian mixture shows the largest gap at small $n$ despite having
+negative excess kurtosis.}
+\label{fig:ratio}
+\end{figure}
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=0.85\textwidth]{../fig/loglik_landscape.png}
+\caption{Log-likelihood (solid) vs.\ CRLB parabola (dashed) for a single
+sample of size $n = 30$.  For the Gaussian, the match is exact.  For
+heavier-tailed distributions, the log-likelihood has wider shoulders than
+the parabola predicts.}
+\label{fig:loglik}
+\end{figure}
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=0.85\textwidth]{../fig/kurtosis_vs_ratio.png}
+\caption{CRLB ratio at $n = 5$ vs.\ excess kurtosis.  Within the $t$-family
+(gray line), kurtosis predicts looseness.  The Gaussian mixture (diamond)
+is the loosest despite having negative excess kurtosis, showing that
+kurtosis alone does not determine CRLB tightness.}
+\label{fig:kurtosis}
+\end{figure}
+
+\end{document}
